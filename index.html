@@ -55,6 +55,8 @@ h1{font-size:28px;text-align:center;margin:8px 0 2px}
 .hist-row .del{background:none;border:none;color:var(--bad);font-size:16px;cursor:pointer}
 .confetto{position:fixed;top:-16px;width:10px;height:16px;z-index:20;pointer-events:none;animation:fall 3s ease-in forwards}
 @keyframes fall{to{transform:translateY(106vh) rotate(720deg)}}
+.top{display:flex;justify-content:flex-end}
+.lang-btn{padding:8px 14px;font-size:14px;font-weight:700;border:2px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -62,15 +64,16 @@ h1{font-size:28px;text-align:center;margin:8px 0 2px}
 
   <!-- ホーム -->
   <section class="screen on" id="s-home">
+    <div class="top"><button class="lang-btn" id="langBtn">EN</button></div>
     <h1>⏱️ タイムトライアル ⏱️</h1>
-    <div class="sub">TimeTrial ・ はかって、のこして、ほめられる</div>
-    <div class="lbl">だれが チャレンジする？</div>
+    <div class="sub" id="subLine">TimeTrial ・ はかって、のこして、ほめられる</div>
+    <div class="lbl" id="lblPlayer">だれが チャレンジする？</div>
     <div class="chips" id="profileChips"></div>
     <div class="addform" id="profileAdd">
       <input id="profileName" type="text" maxlength="8" placeholder="なまえ">
       <button id="profileAddBtn">ついか</button>
     </div>
-    <div class="lbl">なにを はかる？</div>
+    <div class="lbl" id="lblDrill">なにを はかる？</div>
     <div class="chips" id="drillChips"></div>
     <div class="addform" id="drillAdd">
       <input id="drillName" type="text" maxlength="20" placeholder="ドリルの なまえ（れい：九九 8のだん）">
@@ -86,7 +89,7 @@ h1{font-size:28px;text-align:center;margin:8px 0 2px}
   <section class="screen" id="s-timer">
     <div class="timer-name" id="timerName"></div>
     <div class="timer-disp" id="timerDisp">0.0</div>
-    <div class="timer-unit">びょう</div>
+    <div class="timer-unit" id="timerUnit">びょう</div>
     <button class="big-btn stop" id="stopBtn">⏹ ストップ！</button>
     <button class="cancel-link" id="cancelBtn">やめる（きろくしない）</button>
   </section>
@@ -108,14 +111,14 @@ h1{font-size:28px;text-align:center;margin:8px 0 2px}
 
   <!-- 記録 -->
   <section class="screen" id="s-records">
-    <div style="font-size:20px;font-weight:800;text-align:center">📊 きろく</div>
-    <div class="lbl">ドリルを えらんでね</div>
+    <div style="font-size:20px;font-weight:800;text-align:center" id="recTitle">📊 きろく</div>
+    <div class="lbl" id="recLbl">ドリルを えらんでね</div>
     <div class="chips" id="recDrillChips"></div>
     <div class="stats">
-      <div class="stat"><div class="v" id="stBest">-</div><div class="k">ベスト</div></div>
-      <div class="stat"><div class="v" id="stLast">-</div><div class="k">まえの タイム</div></div>
-      <div class="stat"><div class="v" id="stAvg">-</div><div class="k">へいきん</div></div>
-      <div class="stat"><div class="v" id="stCnt">0</div><div class="k">かいすう</div></div>
+      <div class="stat"><div class="v" id="stBest">-</div><div class="k" id="stBestK">ベスト</div></div>
+      <div class="stat"><div class="v" id="stLast">-</div><div class="k" id="stLastK">まえの タイム</div></div>
+      <div class="stat"><div class="v" id="stAvg">-</div><div class="k" id="stAvgK">へいきん</div></div>
+      <div class="stat"><div class="v" id="stCnt">0</div><div class="k" id="stCntK">かいすう</div></div>
     </div>
     <div class="graph" id="graph"></div>
     <div class="subinfo" id="graphNote"></div>
@@ -131,6 +134,63 @@ const load = (k, fb) => { try { const v = JSON.parse(localStorage.getItem(k)); r
 const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 const LS_P = "timetrial.profiles.v1", LS_C = "timetrial.currentProfile.v1", LS_D = "timetrial.drills.v1", LS_DRILL = "timetrial.drill";
 const dataKey = id => "timetrial.data." + id + ".v1";
+
+// ---------- 言語 ----------
+const I18N = {
+  ja: {
+    sub: "TimeTrial ・ はかって、のこして、ほめられる",
+    lblPlayer: "だれが チャレンジする？", lblDrill: "なにを はかる？",
+    add: "＋ ついか", addBtn: "ついか", namePh: "なまえ",
+    drillPh: "ドリルの なまえ（れい：九九 8のだん）",
+    bestNone: "まだ きろくが ないよ。チャレンジしてね！",
+    best: b => "🏆 ベスト： " + b + " びょう",
+    stamps: n => "⭐ スタンプ " + n + " こ",
+    start: "▶ スタート", records: "📊 きろくを みる",
+    secUnit: "びょう", stop: "⏹ ストップ！", cancel: "やめる（きろくしない）",
+    newRecord: "🎉 新記録！ 🎉", goal: "ゴール！",
+    vsBeatBest: d => "まえの ベストより " + d + " びょう はやい！",
+    vsBeatLast: d => "まえの 回より " + d + " びょう はやい！",
+    vsToBest: d => "ベストまで あと " + d + " びょう",
+    bestLine: (name, b) => "🏆 " + name + " の ベスト： " + b + " びょう",
+    stampNth: n => "⭐ スタンプ " + n + " こ め！",
+    again: "🔁 もういちど はかる", home: "ホームへ", delThis: "この きろくを 消す",
+    delConfirm: "この きろくを 消しますか？",
+    recTitle: "📊 きろく", recLbl: "ドリルを えらんでね",
+    stBest: "ベスト", stLast: "まえの タイム", stAvg: "へいきん", stCnt: "かいすう",
+    graphNote: "← ふるい　あたらしい →（金色が ベスト）", graphNone: "まだ きろくが ありません",
+    back: "← もどる", secSuffix: " びょう",
+    praise: ["がんばったね！", "すごい しゅうちゅう力！", "さいごまで やりきった！", "いい ちょうし！", "今日も 一歩 前進！", "やるね！", "その 調子！"],
+  },
+  en: {
+    sub: "TimeTrial — time it, record it, celebrate it",
+    lblPlayer: "Who is taking the challenge?", lblDrill: "Which drill?",
+    add: "＋ Add", addBtn: "Add", namePh: "Name",
+    drillPh: "Drill name (e.g. Times tables: 8s)",
+    bestNone: "No records yet. Give it a try!",
+    best: b => "🏆 Best: " + b + " sec",
+    stamps: n => "⭐ " + n + " stamp" + (n === 1 ? "" : "s"),
+    start: "▶ Start", records: "📊 Records",
+    secUnit: "seconds", stop: "⏹ Stop!", cancel: "Cancel (don't save)",
+    newRecord: "🎉 New Record! 🎉", goal: "Finished!",
+    vsBeatBest: d => d + " sec faster than your best!",
+    vsBeatLast: d => d + " sec faster than last time!",
+    vsToBest: d => d + " sec to your best",
+    bestLine: (name, b) => "🏆 Best for " + name + ": " + b + " sec",
+    stampNth: n => "⭐ Stamp No. " + n + "!",
+    again: "🔁 Time it again", home: "Home", delThis: "Delete this record",
+    delConfirm: "Delete this record?",
+    recTitle: "📊 Records", recLbl: "Choose a drill",
+    stBest: "Best", stLast: "Last", stAvg: "Average", stCnt: "Tries",
+    graphNote: "← older　newer → (gold = best)", graphNone: "No records yet",
+    back: "← Back", secSuffix: " sec",
+    praise: ["Great job!", "Amazing focus!", "You finished it!", "Nice pace!", "One more step forward!", "Well done!", "Keep it up!"],
+  },
+};
+const PRESET_EN = { d1: "100-cell Addition", d2: "100-cell Subtraction", d3: "100-cell Multiplication" };
+let lang = load("timetrial.lang", "ja");
+if (lang !== "en") lang = "ja";
+const L = () => I18N[lang];
+const drillLabel = d => (lang === "en" && PRESET_EN[d.id]) ? PRESET_EN[d.id] : d.name;
 
 // ---------- プレイヤー ----------
 let profiles = load(LS_P, null);
@@ -166,7 +226,8 @@ if (!Array.isArray(drills) || !drills.length) {
 }
 let drillId = load(LS_DRILL, "d1");
 if (!drills.some(d => d.id === drillId)) drillId = drills[0].id;
-const drillName = () => (drills.find(d => d.id === drillId) || drills[0]).name;
+const drillObj = () => drills.find(d => d.id === drillId) || drills[0];
+const drillName = () => drillLabel(drillObj());
 function addDrill(name){
   name = (name || "").trim().slice(0, 20);
   if (!name || drills.length >= 12) return;
@@ -186,7 +247,7 @@ function fmt(sec){
   const m = Math.floor(sec / 60), s = sec - m * 60;
   return m > 0 ? m + ":" + s.toFixed(1).padStart(4, "0") : s.toFixed(1);
 }
-const PRAISE = ["がんばったね！", "すごい しゅうちゅう力！", "さいごまで やりきった！", "いい ちょうし！", "今日も 一歩 前進！", "やるね！", "その 調子！"];
+
 
 // ---------- 効果音 ----------
 let audioCtx = null;
@@ -240,12 +301,12 @@ function chipRow(el, items, current, onclick, addLabel, onAdd){
 }
 function renderHome(){
   chipRow($("profileChips"), profiles, currentId, switchProfile,
-    profiles.length < 6 ? "＋ ついか" : null, () => { $("profileAdd").style.display = "flex"; $("profileName").focus(); });
-  chipRow($("drillChips"), drills, drillId, id => { drillId = id; save(LS_DRILL, id); renderHome(); },
-    drills.length < 12 ? "＋ ついか" : null, () => { $("drillAdd").style.display = "flex"; $("drillName").focus(); });
+    profiles.length < 6 ? L().add : null, () => { $("profileAdd").style.display = "flex"; $("profileName").focus(); });
+  chipRow($("drillChips"), drills.map(d => ({ id: d.id, name: drillLabel(d) })), drillId, id => { drillId = id; save(LS_DRILL, id); renderHome(); },
+    drills.length < 12 ? L().add : null, () => { $("drillAdd").style.display = "flex"; $("drillName").focus(); });
   const b = bestOf(drillId);
-  $("bestLine").textContent = b != null ? "🏆 ベスト： " + fmt(b) + " びょう" : "まだ きろくが ないよ。チャレンジしてね！";
-  $("stampLine").textContent = "⭐ スタンプ " + data.records.length + " こ";
+  $("bestLine").textContent = b != null ? L().best(fmt(b)) : L().bestNone;
+  $("stampLine").textContent = L().stamps(data.records.length);
 }
 
 // ---------- タイマー ----------
@@ -272,16 +333,17 @@ function stopTimer(){
   lastRecord = rec;
   sound(isRecord ? "record" : "stop");
   if (isRecord) confetti();
-  $("resHead").textContent = isRecord ? "🎉 新記録！ 🎉" : "ゴール！";
-  $("resTime").textContent = fmt(sec) + " びょう";
+  $("resHead").textContent = isRecord ? L().newRecord : L().goal;
+  $("resTime").textContent = fmt(sec) + L().secSuffix;
   let vs = "";
-  if (isRecord && prevBest != null) vs = "まえの ベストより " + (prevBest - sec).toFixed(1) + " びょう はやい！";
-  else if (!isRecord && prevLast != null && sec < prevLast) vs = "まえの 回より " + (prevLast - sec).toFixed(1) + " びょう はやい！";
-  else if (!isRecord && prevBest != null) vs = "ベストまで あと " + (sec - prevBest).toFixed(1) + " びょう";
+  if (isRecord && prevBest != null) vs = L().vsBeatBest((prevBest - sec).toFixed(1));
+  else if (!isRecord && prevLast != null && sec < prevLast) vs = L().vsBeatLast((prevLast - sec).toFixed(1));
+  else if (!isRecord && prevBest != null) vs = L().vsToBest((sec - prevBest).toFixed(1));
   $("resVs").textContent = vs;
-  $("resBest").textContent = "🏆 " + drillName() + " の ベスト： " + fmt(bestOf(drillId)) + " びょう";
-  $("resPraise").textContent = PRAISE[Math.floor(Math.random() * PRAISE.length)];
-  $("resStamp").textContent = "⭐ スタンプ " + data.records.length + " こ め！";
+  $("resBest").textContent = L().bestLine(drillName(), fmt(bestOf(drillId)));
+  const pr = L().praise;
+  $("resPraise").textContent = pr[Math.floor(Math.random() * pr.length)];
+  $("resStamp").textContent = L().stampNth(data.records.length);
   show("s-result");
 }
 
@@ -289,7 +351,7 @@ function stopTimer(){
 let recDrillId = null;
 function renderRecords(){
   recDrillId = recDrillId || drillId;
-  chipRow($("recDrillChips"), drills, recDrillId, id => { recDrillId = id; renderRecords(); }, null, null);
+  chipRow($("recDrillChips"), drills.map(d => ({ id: d.id, name: drillLabel(d) })), recDrillId, id => { recDrillId = id; renderRecords(); }, null, null);
   const rs = recsOf(recDrillId);
   $("stBest").textContent = fmt(bestOf(recDrillId));
   $("stLast").textContent = fmt(lastOf(recDrillId));
@@ -308,7 +370,7 @@ function renderRecords(){
     bar.appendChild(lb);
     g.appendChild(bar);
   });
-  $("graphNote").textContent = last14.length ? "← ふるい　あたらしい →（金色が ベスト）" : "まだ きろくが ありません";
+  $("graphNote").textContent = last14.length ? L().graphNote : L().graphNone;
   const h = $("hist"); h.innerHTML = "";
   [...rs].reverse().forEach(r => {
     const row = document.createElement("div");
@@ -317,17 +379,47 @@ function renderRecords(){
     const left = document.createElement("span");
     left.textContent = (d.getMonth() + 1) + "/" + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
     const right = document.createElement("span");
-    right.textContent = fmt(r.s) + " びょう" + (r.s === best ? " 🏆" : "");
+    right.textContent = fmt(r.s) + L().secSuffix + (r.s === best ? " 🏆" : "");
     const del = document.createElement("button");
     del.className = "del"; del.textContent = "✕";
     del.onclick = () => {
-      if (!confirm("この きろくを 消しますか？")) return;
+      if (!confirm(L().delConfirm)) return;
       data.records = data.records.filter(x => x !== r);
       saveData(); renderRecords();
     };
     row.append(left, right, del);
     h.appendChild(row);
   });
+}
+
+// ---------- 言語の適用 ----------
+function applyLang(){
+  document.documentElement.lang = lang;
+  const t = L();
+  $("langBtn").textContent = lang === "ja" ? "EN" : "日本語";
+  $("subLine").textContent = t.sub;
+  $("lblPlayer").textContent = t.lblPlayer;
+  $("lblDrill").textContent = t.lblDrill;
+  $("profileAddBtn").textContent = t.addBtn;
+  $("drillAddBtn").textContent = t.addBtn;
+  $("profileName").placeholder = t.namePh;
+  $("drillName").placeholder = t.drillPh;
+  $("startBtn").textContent = t.start;
+  $("recordsBtn").textContent = t.records;
+  $("timerUnit").textContent = t.secUnit;
+  $("stopBtn").textContent = t.stop;
+  $("cancelBtn").textContent = t.cancel;
+  $("againBtn").textContent = t.again;
+  $("homeBtn").textContent = t.home;
+  $("delThisBtn").textContent = t.delThis;
+  $("recTitle").textContent = t.recTitle;
+  $("recLbl").textContent = t.recLbl;
+  $("stBestK").textContent = t.stBest;
+  $("stLastK").textContent = t.stLast;
+  $("stAvgK").textContent = t.stAvg;
+  $("stCntK").textContent = t.stCnt;
+  $("recBackBtn").textContent = t.back;
+  renderHome();
 }
 
 // ---------- 配線 ----------
@@ -339,14 +431,15 @@ $("cancelBtn").onclick = () => { clearInterval(timerId); renderHome(); show("s-h
 $("againBtn").onclick = startTimer;
 $("homeBtn").onclick = () => { renderHome(); show("s-home"); };
 $("delThisBtn").onclick = () => {
-  if (!lastRecord || !confirm("この きろくを 消しますか？")) return;
+  if (!lastRecord || !confirm(L().delConfirm)) return;
   data.records = data.records.filter(x => x !== lastRecord);
   saveData(); lastRecord = null;
   renderHome(); show("s-home");
 };
 $("recordsBtn").onclick = () => { recDrillId = drillId; renderRecords(); show("s-records"); };
 $("recBackBtn").onclick = () => { renderHome(); show("s-home"); };
-renderHome();
+$("langBtn").onclick = () => { lang = lang === "ja" ? "en" : "ja"; save("timetrial.lang", lang); applyLang(); };
+applyLang();
 </script>
 </body>
 </html>
