@@ -27,6 +27,8 @@ h1{font-size:28px;text-align:center;margin:8px 0 2px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .chip{padding:11px 16px;font-size:16px;font-weight:700;border:2px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;cursor:pointer}
 .chip.on{border-color:var(--accent);background:var(--accent);color:#fff}
+.chip-wrap{position:relative;display:inline-flex}
+.chip-del{position:absolute;top:-7px;right:-7px;width:22px;height:22px;padding:0;border:2px solid var(--surface);border-radius:50%;background:var(--bad);color:#fff;font-size:13px;font-weight:900;line-height:1;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.25);z-index:1}
 .addform{display:none;gap:8px;margin-top:10px}
 .addform input{flex:1;padding:12px;font-size:16px;border:2px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text)}
 .addform button{padding:12px 18px;font-size:16px;font-weight:700;border:2px solid var(--border);background:var(--surface);color:var(--text);border-radius:12px;cursor:pointer}
@@ -160,6 +162,10 @@ const I18N = {
     stampNth: n => "⭐ スタンプ " + n + " こ め！",
     again: "🔁 もういちど はかる", home: "ホームへ", delThis: "この きろくを 消す",
     delConfirm: "この きろくを 消しますか？",
+    delDrill: name => "ドリル「" + name + "」を 消す",
+    delDrillConfirm: (name, n) => "ドリル「" + name + "」を 消しますか？" + (n ? "\nきろくが ぜんぶで " + n + " こ あります。" : ""),
+    delDrillHistoryConfirm: n => "この ドリルの きろく " + n + " こも いっしょに 消しますか？\n「OK」＝ きろくも 消す\n「キャンセル」＝ きろくは のこす",
+    delDrillLast: "ドリルは 1つは のこしてね。",
     recTitle: "📊 きろく", recLbl: "ドリルを えらんでね",
     stBest: "ベスト", stLast: "まえの タイム", stAvg: "へいきん", stCnt: "かいすう",
     graphNote: "← ふるい　あたらしい →（金色が ベスト）", graphNone: "まだ きろくが ありません",
@@ -184,6 +190,10 @@ const I18N = {
     stampNth: n => "⭐ Stamp No. " + n + "!",
     again: "🔁 Time it again", home: "Home", delThis: "Delete this record",
     delConfirm: "Delete this record?",
+    delDrill: name => "Delete drill \"" + name + "\"",
+    delDrillConfirm: (name, n) => "Delete the drill \"" + name + "\"?" + (n ? "\nIt has " + n + " record" + (n === 1 ? "" : "s") + " in total." : ""),
+    delDrillHistoryConfirm: n => "Also delete its " + n + " record" + (n === 1 ? "" : "s") + "?\nOK = delete the records too\nCancel = keep the records",
+    delDrillLast: "Keep at least one drill.",
     recTitle: "📊 Records", recLbl: "Choose a drill",
     stBest: "Best", stLast: "Last", stAvg: "Average", stCnt: "Tries",
     graphNote: "← older　newer → (gold = best)", graphNone: "No records yet",
@@ -241,6 +251,41 @@ function addDrill(name){
   drillId = id; save(LS_DRILL, id);
   $("drillAdd").style.display = "none"; $("drillName").value = "";
   renderHome();
+}
+function drillRecordCount(id){
+  return profiles.reduce((sum, p) => {
+    const d = p.id === currentId ? data : load(dataKey(p.id), null);
+    return sum + ((d && Array.isArray(d.records)) ? d.records.filter(r => r.d === id).length : 0);
+  }, 0);
+}
+function deleteDrill(id){
+  const target = drills.find(d => d.id === id);
+  if (!target) return;
+  if (drills.length <= 1) { alert(L().delDrillLast); return; }
+  const count = drillRecordCount(id);
+  if (!confirm(L().delDrillConfirm(drillLabel(target), count))) return;
+  const deleteHistory = count > 0 && confirm(L().delDrillHistoryConfirm(count));
+  drills = drills.filter(d => d.id !== id);
+  save(LS_D, drills);
+  if (deleteHistory) {
+    profiles.forEach(p => {
+      if (p.id === currentId) {
+        data.records = data.records.filter(r => r.d !== id);
+        saveData();
+      } else {
+        const d = load(dataKey(p.id), null);
+        if (d && Array.isArray(d.records)) {
+          d.records = d.records.filter(r => r.d !== id);
+          save(dataKey(p.id), d);
+        }
+      }
+    });
+    if (lastRecord && lastRecord.d === id) lastRecord = null;
+  }
+  if (drillId === id) { drillId = drills[0].id; save(LS_DRILL, drillId); }
+  if (recDrillId === id) recDrillId = drillId;
+  renderHome();
+  if ($("s-records").classList.contains("on")) renderRecords();
 }
 
 // ---------- 記録の集計 ----------
@@ -318,14 +363,28 @@ function confetti(){
 
 // ---------- 画面 ----------
 function show(id){ document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); }
-function chipRow(el, items, current, onclick, addLabel, onAdd){
+function chipRow(el, items, current, onclick, addLabel, onAdd, onDelete){
   el.innerHTML = "";
   items.forEach(it => {
     const b = document.createElement("button");
     b.className = "chip" + (it.id === current ? " on" : "");
     b.textContent = it.name;
     b.onclick = () => onclick(it.id);
-    el.appendChild(b);
+    if (onDelete && items.length > 1) {
+      const wrap = document.createElement("span");
+      wrap.className = "chip-wrap";
+      const del = document.createElement("button");
+      del.className = "chip-del";
+      del.textContent = "✕";
+      del.title = L().delDrill(it.name);
+      del.setAttribute("aria-label", L().delDrill(it.name));
+      del.dataset.deleteDrill = it.id;
+      del.onclick = e => { e.stopPropagation(); onDelete(it.id); };
+      wrap.append(b, del);
+      el.appendChild(wrap);
+    } else {
+      el.appendChild(b);
+    }
   });
   if (addLabel) {
     const b = document.createElement("button");
@@ -338,7 +397,7 @@ function renderHome(){
   chipRow($("profileChips"), profiles, currentId, switchProfile,
     profiles.length < 6 ? L().add : null, () => { $("profileAdd").style.display = "flex"; $("profileName").focus(); });
   chipRow($("drillChips"), drills.map(d => ({ id: d.id, name: drillLabel(d) })), drillId, id => { drillId = id; save(LS_DRILL, id); renderHome(); },
-    drills.length < 12 ? L().add : null, () => { $("drillAdd").style.display = "flex"; $("drillName").focus(); });
+    drills.length < 12 ? L().add : null, () => { $("drillAdd").style.display = "flex"; $("drillName").focus(); }, deleteDrill);
   const b = bestOf(drillId);
   $("bestLine").textContent = b != null ? L().best(fmt(b)) : L().bestNone;
   $("stampLine").textContent = L().stamps(data.records.length);
@@ -386,7 +445,7 @@ function stopTimer(){
 let recDrillId = null;
 function renderRecords(){
   recDrillId = recDrillId || drillId;
-  chipRow($("recDrillChips"), drills.map(d => ({ id: d.id, name: drillLabel(d) })), recDrillId, id => { recDrillId = id; renderRecords(); }, null, null);
+  chipRow($("recDrillChips"), drills.map(d => ({ id: d.id, name: drillLabel(d) })), recDrillId, id => { recDrillId = id; renderRecords(); }, null, null, deleteDrill);
   const rs = recsOf(recDrillId);
   $("stBest").textContent = fmt(bestOf(recDrillId));
   $("stLast").textContent = fmt(lastOf(recDrillId));
