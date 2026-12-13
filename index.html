@@ -11,12 +11,16 @@
 <meta name="twitter:card" content="summary">
 <style>
 :root{
-  --bg:#eef7ff; --surface:#ffffff; --text:#2c3440; --muted:#7d8aa0;
+  --bg:#eef7ff; --surface:#ffffff; --text:#2c3440; --muted:#55677d;
   --border:#cfe4f7; --accent:#4dabf7; --accent2:#ff8c42; --good:#51cf66; --bad:#ff6b6b; --gold:#fab005;
+  --accent-strong:#1971c2; --accent2-strong:#c2410c; --good-strong:#1f7a33; --bad-strong:#c92a2a;
+  --on-strong:#ffffff; --focus:#1971c2;
 }
 @media (prefers-color-scheme: dark){
-  :root{ --bg:#16202e; --surface:#223144; --text:#eaf3fd; --muted:#9db1c7; --border:#33506f;
-    --accent:#74c0fc; --accent2:#ffa25e; --good:#69db7c; --bad:#ff8787; }
+  :root{ --bg:#16202e; --surface:#223144; --text:#eaf3fd; --muted:#b3c6da; --border:#33506f;
+    --accent:#74c0fc; --accent2:#ffa25e; --good:#69db7c; --bad:#ff8787;
+    --accent-strong:#74c0fc; --accent2-strong:#ffa25e; --good-strong:#69db7c; --bad-strong:#ff8787;
+    --on-strong:#16202e; --focus:#74c0fc; }
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:system-ui,-apple-system,"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--text)}
@@ -24,46 +28,53 @@ body{margin:0;font-family:system-ui,-apple-system,"Hiragino Maru Gothic ProN","H
 h1{font-size:28px;text-align:center;margin:8px 0 2px}
 .sub{text-align:center;color:var(--muted);font-size:14px}
 .lbl{font-size:14px;color:var(--muted);margin:16px 0 6px;text-align:center}
-.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chips{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
 .chip{padding:11px 16px;font-size:16px;font-weight:700;border:2px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;cursor:pointer}
-.chip.on{border-color:var(--accent);background:var(--accent);color:#fff}
+.chip.on{border-color:var(--accent-strong);background:var(--accent-strong);color:var(--on-strong)}
 .chip-wrap{position:relative;display:inline-flex}
-.chip-del{position:absolute;top:-7px;right:-7px;width:22px;height:22px;padding:0;border:2px solid var(--surface);border-radius:50%;background:var(--bad);color:#fff;font-size:13px;font-weight:900;line-height:1;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.25);z-index:1}
+.chip-del{position:absolute;top:-15px;right:-15px;width:44px;height:44px;padding:0;border:none;border-radius:50%;background:radial-gradient(circle at center,var(--bad-strong) 0 15px,var(--surface) 15px 17px,transparent 17px);color:#fff;font-size:16px;font-weight:900;line-height:1;cursor:pointer;z-index:1}
 .addform{display:none;gap:8px;margin-top:10px}
 .addform input{flex:1;padding:12px;font-size:16px;border:2px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text)}
 .addform button{padding:12px 18px;font-size:16px;font-weight:700;border:2px solid var(--border);background:var(--surface);color:var(--text);border-radius:12px;cursor:pointer}
-.info{text-align:center;font-size:16px;font-weight:700;color:var(--accent2);min-height:24px;margin-top:12px}
+.info{text-align:center;font-size:16px;font-weight:700;color:var(--accent2-strong);min-height:24px;margin-top:12px}
 .subinfo{text-align:center;font-size:14px;color:var(--muted);min-height:20px;margin-top:2px}
-.big-btn{display:block;width:100%;margin-top:16px;padding:16px;font-size:21px;font-weight:800;border:none;border-radius:16px;background:var(--accent);color:#fff;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.15)}
+.big-btn{display:block;width:100%;margin-top:16px;padding:16px;font-size:21px;font-weight:800;border:none;border-radius:16px;background:var(--accent-strong);color:var(--on-strong);cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.15)}
 .big-btn:active{transform:translateY(2px);box-shadow:none}
-.big-btn.go{background:var(--good)}
-.big-btn.stop{background:var(--bad)}
+.big-btn.go{background:var(--good-strong)}
+.big-btn.stop{background:var(--bad-strong)}
 .big-btn.ghost{background:var(--surface);color:var(--text);border:2px solid var(--border);box-shadow:none}
 .screen{display:none}.screen.on{display:block}
 .timer-name{text-align:center;font-size:17px;font-weight:700;color:var(--muted);margin-top:10px}
-.timer-disp{text-align:center;font-size:92px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:1px;margin:26px 0 8px}
+.timer-disp{text-align:center;font-size:clamp(56px,22vw,92px);white-space:nowrap;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:1px;margin:26px 0 8px}
 .timer-unit{text-align:center;font-size:16px;color:var(--muted);margin-bottom:10px}
-.cancel-link{display:block;margin:18px auto 0;background:none;border:none;color:var(--muted);font-size:15px;cursor:pointer;text-decoration:underline}
+.cancel-link{display:block;margin:10px auto 0;padding:10px 16px;background:none;border:none;color:var(--muted);font-size:15px;cursor:pointer;text-decoration:underline}
 .result-card{background:var(--surface);border:2px solid var(--border);border-radius:18px;padding:22px 16px;text-align:center}
-.result-head{font-size:26px;font-weight:900;color:var(--accent2);min-height:36px}
-.result-time{font-size:56px;font-weight:900;font-variant-numeric:tabular-nums;margin:6px 0}
+.result-head{font-size:26px;font-weight:900;color:var(--accent2-strong);min-height:36px}
+.result-time{font-size:clamp(40px,14vw,56px);white-space:nowrap;font-weight:900;font-variant-numeric:tabular-nums;margin:6px 0}
 .result-line{font-size:17px;margin:4px 0}
 .result-praise{font-size:19px;font-weight:800;margin-top:10px}
 .stats{display:flex;gap:8px;justify-content:center;margin:12px 0}
 .stat{background:var(--surface);border:2px solid var(--border);border-radius:12px;padding:8px 12px;text-align:center;min-width:96px}
 .stat .v{font-size:19px;font-weight:900}
-.stat .k{font-size:12px;color:var(--muted)}
-.graph{display:flex;align-items:flex-end;gap:4px;height:130px;background:var(--surface);border:2px solid var(--border);border-radius:12px;padding:10px 8px 4px;margin-top:10px}
+.stat .k{font-size:12.5px;color:var(--muted)}
+.graph{display:flex;align-items:flex-end;gap:3px;height:140px;background:var(--surface);border:2px solid var(--border);border-radius:12px;padding:24px 8px 4px;margin-top:10px}
 .bar{flex:1;background:var(--accent);border-radius:4px 4px 0 0;min-height:4px;position:relative}
 .bar.bestbar{background:var(--gold)}
-.bar span{position:absolute;top:-19px;left:50%;transform:translateX(-50%);font-size:10px;color:var(--muted);white-space:nowrap}
+.bar span{position:absolute;top:-21px;left:50%;transform:translateX(-50%);font-size:12px;color:var(--muted);white-space:nowrap}
 .hist{margin-top:14px}
 .hist-row{display:flex;justify-content:space-between;align-items:center;background:var(--surface);border:2px solid var(--border);border-radius:10px;padding:8px 12px;margin-bottom:6px;font-size:15px}
-.hist-row .del{background:none;border:none;color:var(--bad);font-size:16px;cursor:pointer}
+.hist-row .del{background:none;border:none;color:var(--bad-strong);font-size:18px;cursor:pointer;min-width:44px;padding:8px}
 .confetto{position:fixed;top:-16px;width:10px;height:16px;z-index:20;pointer-events:none;animation:fall 3s ease-in forwards}
 @keyframes fall{to{transform:translateY(106vh) rotate(720deg)}}
 .top{display:flex;justify-content:flex-end}
-.lang-btn{padding:8px 14px;font-size:14px;font-weight:700;border:2px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;cursor:pointer}
+.lang-btn{padding:10px 16px;font-size:14px;font-weight:700;border:2px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;cursor:pointer}
+
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+button,input,select,textarea{min-height:44px}
+:focus-visible{outline:3px solid var(--focus,#1971c2);outline-offset:2px}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
 </style>
 </head>
 <body>
@@ -77,13 +88,13 @@ h1{font-size:28px;text-align:center;margin:8px 0 2px}
     <div class="lbl" id="lblPlayer">だれが チャレンジする？</div>
     <div class="chips" id="profileChips"></div>
     <div class="addform" id="profileAdd">
-      <input id="profileName" type="text" maxlength="8" placeholder="なまえ">
+      <label class="sr-only" for="profileName">なまえ</label><input id="profileName" type="text" maxlength="8" placeholder="なまえ">
       <button id="profileAddBtn">ついか</button>
     </div>
     <div class="lbl" id="lblDrill">なにを はかる？</div>
     <div class="chips" id="drillChips"></div>
     <div class="addform" id="drillAdd">
-      <input id="drillName" type="text" maxlength="20" placeholder="ドリルの なまえ（れい：九九 8のだん）">
+      <label class="sr-only" for="drillName">ドリルの なまえ</label><input id="drillName" type="text" maxlength="20" placeholder="ドリルの なまえ（れい：九九 8のだん）">
       <button id="drillAddBtn">ついか</button>
     </div>
     <div class="info" id="bestLine"></div>
@@ -95,7 +106,7 @@ h1{font-size:28px;text-align:center;margin:8px 0 2px}
   <!-- タイマー -->
   <section class="screen" id="s-timer">
     <div class="timer-name" id="timerName"></div>
-    <div class="timer-disp" id="timerDisp">0.0</div>
+    <div class="timer-disp" id="timerDisp" role="timer" aria-label="けいか じかん">0.0</div>
     <div class="timer-unit" id="timerUnit">びょう</div>
     <button class="big-btn stop" id="stopBtn">⏹ ストップ！</button>
     <button class="cancel-link" id="cancelBtn">やめる（きろくしない）</button>
@@ -104,7 +115,7 @@ h1{font-size:28px;text-align:center;margin:8px 0 2px}
   <!-- 結果 -->
   <section class="screen" id="s-result">
     <div class="result-card">
-      <div class="result-head" id="resHead"></div>
+      <div class="result-head" id="resHead" aria-live="polite"></div>
       <div class="result-time" id="resTime">0.0</div>
       <div class="result-line" id="resVs"></div>
       <div class="result-line" id="resBest"></div>
@@ -349,6 +360,7 @@ function sound(kind){
   } catch {}
 }
 function confetti(){
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const colors = ["#ff6b6b", "#ffd43b", "#69db7c", "#4dabf7", "#da77f2"];
   for (let i = 0; i < 44; i++) {
     const d = document.createElement("div");
@@ -368,6 +380,7 @@ function chipRow(el, items, current, onclick, addLabel, onAdd, onDelete){
   items.forEach(it => {
     const b = document.createElement("button");
     b.className = "chip" + (it.id === current ? " on" : "");
+    b.setAttribute("aria-pressed", String(it.id === current));
     b.textContent = it.name;
     b.onclick = () => onclick(it.id);
     if (onDelete && items.length > 1) {
@@ -465,6 +478,8 @@ function renderRecords(){
     g.appendChild(bar);
   });
   $("graphNote").textContent = last14.length ? L().graphNote : L().graphNone;
+  g.setAttribute("role", "img");
+  g.setAttribute("aria-label", last14.length ? L().graphNote : L().graphNone);
   const h = $("hist"); h.innerHTML = "";
   [...rs].reverse().forEach(r => {
     const row = document.createElement("div");
@@ -476,6 +491,7 @@ function renderRecords(){
     right.textContent = fmt(r.s) + L().secSuffix + (r.s === best ? " 🏆" : "");
     const del = document.createElement("button");
     del.className = "del"; del.textContent = "✕";
+    del.title = L().delThis; del.setAttribute("aria-label", L().delThis);
     del.onclick = () => {
       if (!confirm(L().delConfirm)) return;
       data.records = data.records.filter(x => x !== r);
