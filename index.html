@@ -16,13 +16,13 @@
 :root{
   --bg:#eef7ff; --surface:#ffffff; --text:#2c3440; --muted:#55677d;
   --border:#cfe4f7; --accent:#4dabf7; --accent2:#ff8c42; --good:#51cf66; --bad:#ff6b6b; --gold:#fab005;
-  --accent-strong:#1971c2; --accent2-strong:#c2410c; --good-strong:#1f7a33; --bad-strong:#c92a2a;
+  --accent-strong:#1971c2; --accent2-strong:#c2410c; --good-strong:#1f7a33; --bad-strong:#c92a2a; --gold-strong:#8a5f00;
   --on-strong:#ffffff; --focus:#1971c2;
 }
 @media (prefers-color-scheme: dark){
   :root{ --bg:#16202e; --surface:#223144; --text:#eaf3fd; --muted:#b3c6da; --border:#33506f;
     --accent:#74c0fc; --accent2:#ffa25e; --good:#69db7c; --bad:#ff8787;
-    --accent-strong:#74c0fc; --accent2-strong:#ffa25e; --good-strong:#69db7c; --bad-strong:#ff8787;
+    --accent-strong:#74c0fc; --accent2-strong:#ffa25e; --good-strong:#69db7c; --bad-strong:#ff8787; --gold-strong:#fab005;
     --on-strong:#16202e; --focus:#74c0fc; }
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -60,10 +60,16 @@ h1{font-size:28px;text-align:center;margin:8px 0 2px}
 .stat{background:var(--surface);border:2px solid var(--border);border-radius:12px;padding:6px 10px;text-align:center;flex:1;min-width:0}
 .stat .v{font-size:19px;font-weight:900}
 .stat .k{font-size:12.5px;color:var(--muted)}
-.graph{display:flex;align-items:flex-end;gap:3px;height:112px;background:var(--surface);border:2px solid var(--border);border-radius:12px;padding:24px 8px 4px;margin-top:8px}
-.bar{flex:1;background:var(--accent);border-radius:4px 4px 0 0;min-height:4px;position:relative}
+.graph{position:relative;display:flex;align-items:flex-end;gap:2px;height:112px;background:var(--surface);border:2px solid var(--border);border-radius:12px;padding:12px 8px 6px;margin-top:8px}
+.bar{flex:1;background:var(--accent);border-radius:4px 4px 0 0;min-height:4px}
 .bar.bestbar{background:var(--gold)}
-.bar span{position:absolute;top:-21px;left:50%;transform:translateX(-50%);font-size:12px;color:var(--muted);white-space:nowrap}
+.graph-line{position:absolute;left:8px;right:8px;height:0;pointer-events:none;z-index:2}
+.graph-line.avg-line{border-top:2px dashed var(--accent2-strong);color:var(--accent2-strong)}
+.graph-line.best-line{border-top:2px solid var(--gold-strong);color:var(--gold-strong)}
+.graph-line span{position:absolute;top:0;transform:translateY(-50%);font-size:11px;font-weight:800;line-height:1.4;padding:0 5px;border:1px solid currentColor;border-radius:999px;background:var(--surface);white-space:nowrap}
+.graph-line.avg-line span{left:0}
+.graph-line.best-line span{right:0}
+#graphNote{font-size:13px}
 .hist{margin-top:10px;scroll-margin-top:69px}
 #s-records .lbl{margin:10px 0 4px}
 #s-records .chips{gap:8px}
@@ -198,7 +204,9 @@ const I18N = {
     delDrillLast: "ドリルは 1つは のこしてね。",
     recTitle: "📊 きろく", recLbl: "ドリルを えらんでね",
     stBest: "ベスト", stLast: "まえの タイム", stAvg: "へいきん", stCnt: "かいすう",
-    graphNote: "← ふるい　あたらしい →（金色が ベスト）", graphNone: "まだ きろくが ありません",
+    graphNote: n => "直近" + n + "件 ←ふるい あたらしい→ ┄へいきん ━ベスト", graphNone: "まだ きろくが ありません",
+    graphAvg: v => "へいきん " + v, graphBest: v => "ベスト " + v,
+    graphAria: (n, avg, best) => "直近" + n + "件の タイムの グラフ。へいきん " + avg + " びょう、ベスト " + best + " びょう",
     back: "← もどる", pageNewer: "← あたらしい", pageOlder: "ふるい →", pageInfo: (a,b,n) => a + "〜" + b + " / " + n + " こ", pagerLabel: "きろくの ページ", secSuffix: " びょう",
     praise: ["がんばったね！", "すごい しゅうちゅう力！", "さいごまで やりきった！", "いい ちょうし！", "今日も 一歩 前進！", "やるね！", "その 調子！"],
   },
@@ -226,7 +234,9 @@ const I18N = {
     delDrillLast: "Keep at least one drill.",
     recTitle: "📊 Records", recLbl: "Choose a drill",
     stBest: "Best", stLast: "Last", stAvg: "Average", stCnt: "Tries",
-    graphNote: "← older　newer → (gold = best)", graphNone: "No records yet",
+    graphNote: n => "Last " + n + " · older → newer · ┄ avg ━ best", graphNone: "No records yet",
+    graphAvg: v => "avg " + v, graphBest: v => "best " + v,
+    graphAria: (n, avg, best) => "Graph of the last " + n + " times. Average " + avg + " sec, best " + best + " sec",
     back: "← Back", pageNewer: "← Newer", pageOlder: "Older →", pageInfo: (a,b,n) => a + "–" + b + " of " + n, pagerLabel: "Records pages", secSuffix: " sec",
     praise: ["Great job!", "Amazing focus!", "You finished it!", "Nice pace!", "One more step forward!", "Well done!", "Keep it up!"],
   },
@@ -546,21 +556,41 @@ function renderRecords(){
   $("stAvg").textContent = rs.length ? fmt(rs.reduce((a, r) => a + r.s, 0) / rs.length) : "-";
   $("stCnt").textContent = rs.length;
   const g = $("graph"); g.innerHTML = "";
-  const last14 = rs.slice(-14);
-  const max = last14.length ? Math.max(...last14.map(r => r.s)) : 0;
+  // グラフは直近30件まで（増えても棒が潰れない）。平均線は直近30件の
+  // 平均、ベスト線は全期間の最高記録。線は破線／実線でも区別し、
+  // ラベルは平均を左・ベストを右に置いて重なりを避ける。
+  const recent = rs.slice(-30);
+  const max = recent.length ? Math.max(...recent.map(r => r.s)) : 0;
   const best = bestOf(recDrillId);
-  last14.forEach(r => {
+  const avgRecent = recent.length ? recent.reduce((a, r) => a + r.s, 0) / recent.length : null;
+  recent.forEach(r => {
     const bar = document.createElement("div");
     bar.className = "bar" + (r.s === best ? " bestbar" : "");
     bar.style.height = Math.max(6, (r.s / max) * 100) + "%";
-    const lb = document.createElement("span");
-    lb.textContent = fmt(r.s);
-    bar.appendChild(lb);
+    bar.title = fmt(r.s) + L().secSuffix;
     g.appendChild(bar);
   });
-  $("graphNote").textContent = last14.length ? L().graphNote : L().graphNone;
+  if (recent.length) {
+    const addLine = (cls, label, value) => {
+      const p = value / max;
+      const line = document.createElement("div");
+      line.className = "graph-line " + cls;
+      // 棒の描画域（上下パディング12px/6pxを除く）に線の高さを合わせる
+      line.style.bottom = "calc(6px + (100% - 18px) * " + p + ")";
+      const lb = document.createElement("span");
+      lb.textContent = label;
+      // 端に近い線ではラベルを内側へ寄せ、枠外へはみ出させない
+      if (p < 0.15) lb.style.transform = "translateY(-110%)";
+      else if (p > 0.85) lb.style.transform = "translateY(10%)";
+      line.appendChild(lb);
+      g.appendChild(line);
+    };
+    addLine("avg-line", L().graphAvg(fmt(avgRecent)), avgRecent);
+    addLine("best-line", L().graphBest(fmt(best)), best);
+  }
+  $("graphNote").textContent = recent.length ? L().graphNote(recent.length) : L().graphNone;
   g.setAttribute("role", "img");
-  g.setAttribute("aria-label", last14.length ? L().graphNote : L().graphNone);
+  g.setAttribute("aria-label", recent.length ? L().graphAria(recent.length, fmt(avgRecent), fmt(best)) : L().graphNone);
   const h = $("hist"); h.innerHTML = "";
   const prevSize = recPageSize;
   recPageSize = $("s-records").classList.contains("on") ? measureRecPageSize() : (prevSize || 10);
