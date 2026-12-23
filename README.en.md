@@ -10,9 +10,9 @@ An app to time drills, record the results, and celebrate them. The problems them
 
 1. Pick a player (up to 6; records are kept separately for each — siblings can each have their own)
 2. Pick a drill (presets: 100-cell Addition / Subtraction / Multiplication; you can add your own drill names, e.g. the name of a store-bought workbook. Use the ✕ on a drill to delete it; you will be asked whether to delete its records too)
-3. Press Start, do the drill, press Stop — the time is recorded automatically
+3. Press Start, do the drill, press Stop — the time is recorded automatically. Use Pause to take a break and Resume to continue; paused time is not counted
 4. Beat your best and you get confetti, a fanfare, "○ sec faster than your best!", plus a stamp for every attempt
-5. The Records screen shows best / last / average / tries per drill, a graph of recent times, and the full history (entries can be deleted one by one)
+5. The Records screen shows best / last / average / tries per drill, a graph of recent times, and the history, 20 entries per page (entries can be deleted one by one; the Back button stays fixed at the top)
 
 ## How it works
 
