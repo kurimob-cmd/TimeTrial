@@ -64,7 +64,7 @@ h1{font-size:28px;text-align:center;margin:8px 0 2px}
 .bar{flex:1;background:var(--accent);border-radius:4px 4px 0 0;min-height:4px;position:relative}
 .bar.bestbar{background:var(--gold)}
 .bar span{position:absolute;top:-21px;left:50%;transform:translateX(-50%);font-size:12px;color:var(--muted);white-space:nowrap}
-.hist{margin-top:14px}
+.hist{margin-top:14px;scroll-margin-top:69px}
 .rec-top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:8px 0;background:var(--bg);box-shadow:0 6px 8px -6px rgba(0,0,0,.25)}
 .rec-top .rec-heading{flex:1;font-size:20px;font-weight:800;text-align:center;margin-right:76px}
 .back-btn{min-width:76px;min-height:44px;padding:10px 12px;font-size:15px;font-weight:800;border:2px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text);cursor:pointer}
@@ -490,8 +490,41 @@ function stopTimer(){
 }
 
 // ---------- 記録画面 ----------
-let recDrillId = null, recPage = 0;
-const REC_PAGE_SIZE = 20;
+let recDrillId = null, recPage = 0, recPageSize = 0;
+// 1ページの件数は画面高さから自動決定する: 履歴＋ページャーが、
+// 上部固定の戻るバーの下にスクロールなしで収まる最大件数（3〜20件）。
+// 高さは 100svh（URLバー表示時の最小ビューポート）で測るので、
+// スクロールでURLバーが隠れても件数が跳ねない。
+function measureRecPageSize(){
+  const hist = $("hist"), pager = $("pager");
+  const probe = document.createElement("div");
+  probe.className = "hist-row";
+  probe.setAttribute("aria-hidden", "true");
+  probe.style.cssText = "position:absolute;visibility:hidden;left:0;width:" + hist.clientWidth + "px";
+  probe.innerHTML = "<span>1/1 00:00</span><span>0.0</span><button class=\"del\" tabindex=\"-1\">✕</button>";
+  hist.appendChild(probe);
+  const rowH = probe.offsetHeight;
+  const rowGap = parseFloat(getComputedStyle(probe).marginBottom) || 0;
+  probe.remove();
+  const svhProbe = document.createElement("div");
+  svhProbe.style.cssText = "position:fixed;visibility:hidden;height:100svh;width:0";
+  document.body.appendChild(svhProbe);
+  const viewH = svhProbe.offsetHeight || window.innerHeight;
+  svhProbe.remove();
+  const stickyH = document.querySelector(".rec-top").offsetHeight;
+  hist.style.scrollMarginTop = (stickyH + 8) + "px";
+  let pagerH = pager.offsetHeight;
+  if (!pagerH) {
+    const prevDisplay = pager.style.display;
+    pager.style.display = "flex"; pager.style.visibility = "hidden";
+    pagerH = pager.offsetHeight;
+    pager.style.display = prevDisplay; pager.style.visibility = "";
+  }
+  const pagerGap = parseFloat(getComputedStyle(pager).marginTop) || 0;
+  const avail = viewH - (stickyH + 8) - pagerGap - pagerH;
+  const n = Math.floor((avail + rowGap) / (rowH + rowGap));
+  return Math.min(20, Math.max(3, n));
+}
 function renderRecords(){
   recDrillId = recDrillId || drillId;
   chipRow($("recDrillChips"), drills.map(d => ({ id: d.id, name: drillLabel(d) })), recDrillId, id => { recDrillId = id; recPage = 0; renderRecords(); }, null, null, deleteDrill);
@@ -517,11 +550,16 @@ function renderRecords(){
   g.setAttribute("role", "img");
   g.setAttribute("aria-label", last14.length ? L().graphNote : L().graphNone);
   const h = $("hist"); h.innerHTML = "";
-  const pageCount = Math.max(1, Math.ceil(rs.length / REC_PAGE_SIZE));
+  const prevSize = recPageSize;
+  recPageSize = $("s-records").classList.contains("on") ? measureRecPageSize() : (prevSize || 10);
+  // 件数が変わったら（回転・リサイズ等）、見ていた先頭の記録が
+  // 同じページに残るようページ番号を合わせ直す
+  if (prevSize && prevSize !== recPageSize) recPage = Math.floor(recPage * prevSize / recPageSize);
+  const pageCount = Math.max(1, Math.ceil(rs.length / recPageSize));
   recPage = Math.min(Math.max(0, recPage), pageCount - 1);
-  const pageStart = recPage * REC_PAGE_SIZE;
-  const pageRecs = [...rs].reverse().slice(pageStart, pageStart + REC_PAGE_SIZE);
-  $("pager").style.display = rs.length > REC_PAGE_SIZE ? "flex" : "none";
+  const pageStart = recPage * recPageSize;
+  const pageRecs = [...rs].reverse().slice(pageStart, pageStart + recPageSize);
+  $("pager").style.display = rs.length > recPageSize ? "flex" : "none";
   $("pagePrevBtn").disabled = recPage === 0;
   $("pageNextBtn").disabled = recPage >= pageCount - 1;
   $("pageInfo").textContent = rs.length ? L().pageInfo(pageStart + 1, pageStart + pageRecs.length, rs.length) : "";
@@ -595,11 +633,23 @@ $("delThisBtn").onclick = () => {
   saveData(); lastRecord = null;
   renderHome(); show("s-home");
 };
-$("recordsBtn").onclick = () => { recDrillId = drillId; recPage = 0; renderRecords(); show("s-records"); window.scrollTo(0, 0); };
+$("recordsBtn").onclick = () => { recDrillId = drillId; recPage = 0; show("s-records"); window.scrollTo(0, 0); renderRecords(); };
 $("recBackBtn").onclick = () => { renderHome(); show("s-home"); window.scrollTo(0, 0); };
 $("pagePrevBtn").onclick = () => { if (recPage > 0) { recPage--; renderRecords(); $("hist").scrollIntoView({block:"start"}); } };
 $("pageNextBtn").onclick = () => { recPage++; renderRecords(); $("hist").scrollIntoView({block:"start"}); };
 $("langBtn").onclick = () => { lang = lang === "ja" ? "en" : "ja"; save("timetrial.lang", lang); applyLang(); };
+// 回転・ウィンドウリサイズで画面高さが変わったら件数を決め直す
+// （小さな高さ変化では再描画しない。svh基準なのでURLバー開閉では変わらない）
+let lastViewW = window.innerWidth, lastViewH = window.innerHeight, resizeTimer = null;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    const w = window.innerWidth, hgt = window.innerHeight;
+    if (w === lastViewW && Math.abs(hgt - lastViewH) < 24) return;
+    lastViewW = w; lastViewH = hgt;
+    if ($("s-records").classList.contains("on")) renderRecords();
+  }, 200);
+});
 applyLang();
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6eab04615e0d4e8c944a2d7a89e90d4f"}'></script><!-- End Cloudflare Web Analytics -->
