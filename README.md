@@ -20,3 +20,8 @@
 - 効果音は WebAudio で生成（音声ファイルなし）
 
 関連アプリ: [CalcMaster](https://github.com/kurimob-cmd/CalcMaster)（計算練習） / [KanjiMaster](https://github.com/kurimob-cmd/KanjiMaster)（漢字の読み練習） / [DontPushTheButton](https://github.com/kurimob-cmd/DontPushTheButton)（絶対に押すなボタン）
+
+
+## PWA
+
+ブラウザのメニューから「ホーム画面に追加」すると、アプリのように起動できます。一度開けばオフラインでも使えます。記録は端末の中だけに保存されます。

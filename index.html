@@ -96,6 +96,14 @@ button,input,select,textarea{min-height:44px}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
 </style>
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#0f766e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="タイム">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon.svg">
 </head>
 <body>
 <div class="wrap">
@@ -697,5 +705,9 @@ applyLang();
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6eab04615e0d4e8c944a2d7a89e90d4f"}'></script><!-- End Cloudflare Web Analytics -->
 
 <div style="text-align:center;padding:2px 12px 10px"><a data-github-link="1" href="https://github.com/kurimob-cmd/TimeTrial" target="_blank" rel="noopener" aria-label="GitHub repository (opens in new tab) / GitHubリポジトリ（新しいタブで開く）" style="display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 10px;color:inherit;font-size:13px;line-height:1.4;text-decoration:underline;text-underline-offset:3px">GitHub</a></div>
+<!--pwa--><script>
+if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}
+if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(()=>{})}
+</script>
 </body>
 </html>
